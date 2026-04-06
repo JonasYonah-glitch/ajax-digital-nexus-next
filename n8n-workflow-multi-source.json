@@ -1,0 +1,215 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            { "triggerAtHour": 7 },
+            { "triggerAtHour": 11 },
+            { "triggerAtHour": 15 },
+            { "triggerAtHour": 19 }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-1800, -400],
+      "id": "trigger-multi",
+      "name": "Schedule 4x/dia"
+    },
+    {
+      "parameters": {
+        "url": "https://r.jina.ai/https://exame.com/tecnologia/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Accept", "value": "application/json" },
+            { "name": "X-Retain-Images", "value": "none" }
+          ]
+        },
+        "options": { "timeout": 30000 }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-1500, -600],
+      "id": "source-exame",
+      "name": "Exame Tech",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://r.jina.ai/https://techcrunch.com/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Accept", "value": "application/json" },
+            { "name": "X-Retain-Images", "value": "none" }
+          ]
+        },
+        "options": { "timeout": 30000 }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-1500, -400],
+      "id": "source-techcrunch",
+      "name": "TechCrunch",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://r.jina.ai/https://www.theverge.com/tech",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Accept", "value": "application/json" },
+            { "name": "X-Retain-Images", "value": "none" }
+          ]
+        },
+        "options": { "timeout": 30000 }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-1500, -200],
+      "id": "source-verge",
+      "name": "The Verge",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://r.jina.ai/https://olhardigital.com.br/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Accept", "value": "application/json" },
+            { "name": "X-Retain-Images", "value": "none" }
+          ]
+        },
+        "options": { "timeout": 30000 }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-1500, 0],
+      "id": "source-olhar",
+      "name": "Olhar Digital",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://r.jina.ai/https://venturebeat.com/ai/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Accept", "value": "application/json" },
+            { "name": "X-Retain-Images", "value": "none" }
+          ]
+        },
+        "options": { "timeout": 30000 }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-1500, 200],
+      "id": "source-venturebeat",
+      "name": "VentureBeat AI",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://r.jina.ai/https://arstechnica.com/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Accept", "value": "application/json" },
+            { "name": "X-Retain-Images", "value": "none" }
+          ]
+        },
+        "options": { "timeout": 30000 }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-1500, 400],
+      "id": "source-arstechnica",
+      "name": "Ars Technica",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.1,
+      "position": [-1200, -100],
+      "id": "merge-sources",
+      "name": "Merge All Sources"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================\n// UNIVERSAL LINK EXTRACTOR — Multi-Source\n// Extrai URLs de noticias de qualquer portal\n// ============================================\n\nconst allLinks = [];\n\nfor (const item of $input.all()) {\n  const content = item.json?.data?.content\n                  || item.json?.content\n                  || JSON.stringify(item.json);\n\n  if (!content || typeof content !== 'string') continue;\n\n  // ---- PADROES POR FONTE ----\n  const sourcePatterns = [\n    // EXAME\n    { regex: /https?:\\/\\/(?:www\\.)?exame\\.com\\/(tecnologia|negocios|economia|pop|mundo|carreira)\\/[a-z0-9-]{20,}\\/?/gi, source: 'exame' },\n    // TECHCRUNCH\n    { regex: /https?:\\/\\/(?:www\\.)?techcrunch\\.com\\/\\d{4}\\/\\d{2}\\/\\d{2}\\/[a-z0-9-]{15,}\\/?/gi, source: 'techcrunch' },\n    // THE VERGE\n    { regex: /https?:\\/\\/(?:www\\.)?theverge\\.com\\/\\d{4}\\/\\d{1,2}\\/\\d{1,2}\\/[a-z0-9-]{15,}/gi, source: 'theverge' },\n    // OLHAR DIGITAL\n    { regex: /https?:\\/\\/(?:www\\.)?olhardigital\\.com\\.br\\/\\d{4}\\/\\d{2}\\/\\d{2}\\/[a-z0-9-]{15,}\\/?/gi, source: 'olhardigital' },\n    // VENTUREBEAT\n    { regex: /https?:\\/\\/(?:www\\.)?venturebeat\\.com\\/\\d{4}\\/\\d{2}\\/\\d{2}\\/[a-z0-9-]{15,}\\/?/gi, source: 'venturebeat' },\n    // ARS TECHNICA\n    { regex: /https?:\\/\\/(?:www\\.)?arstechnica\\.com\\/[a-z-]+\\/\\d{4}\\/\\d{2}\\/[a-z0-9-]{15,}\\/?/gi, source: 'arstechnica' },\n  ];\n\n  // ---- EXTRAIR LINKS ----\n  for (const { regex, source } of sourcePatterns) {\n    let match;\n    while ((match = regex.exec(content)) !== null) {\n      let url = match[0].replace(/[,;.!?)\\]]+$/, '');\n      // Remove trailing slash para deduplicacao\n      url = url.replace(/\\/$/, '');\n      allLinks.push({ link: url, source });\n    }\n  }\n}\n\n// ---- DEDUPLICAR ----\nconst seen = new Set();\nconst uniqueLinks = allLinks.filter(item => {\n  if (seen.has(item.link)) return false;\n  seen.add(item.link);\n  return true;\n});\n\n// ---- FILTRAR LIXO ----\nconst excludePatterns = [\n  'utm_source=', 'utm_medium=', 'utm_campaign=',\n  '/webstories/', '/newsletters/', '/institucional/',\n  '/author/', '/tag/', '/category/', '/page/',\n  '/sponsor/', '/advertise/', '/about/', '/contact/',\n  '/privacy/', '/terms/', '/feed/', '/rss/',\n  '#comments', '/wp-admin/', '/login/',\n  '/canais-especiais/', '/pagina-especial/',\n  '/edicoes/', '/calculadoras/',\n];\n\nconst newsLinks = uniqueLinks.filter(item => {\n  return !excludePatterns.some(p => item.link.toLowerCase().includes(p));\n});\n\n// ---- STATS ----\nconst bySource = {};\nnewsLinks.forEach(item => {\n  bySource[item.source] = (bySource[item.source] || 0) + 1;\n});\n\nconsole.log('=== MULTI-SOURCE EXTRACTOR ===' );\nconsole.log(`Total raw: ${allLinks.length}`);\nconsole.log(`Unique: ${uniqueLinks.length}`);\nconsole.log(`After filter: ${newsLinks.length}`);\nconsole.log('By source:', JSON.stringify(bySource));\n\n// ---- LIMITAR a 30 por execucao (evitar sobrecarga) ----\nconst limited = newsLinks.slice(0, 30);\n\nreturn limited.map(item => ({\n  json: {\n    link: item.link,\n    source: item.source\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-900, -100],
+      "id": "extract-links",
+      "name": "Extract Links (Universal)"
+    }
+  ],
+  "connections": {
+    "Schedule 4x/dia": {
+      "main": [
+        [
+          { "node": "Exame Tech", "type": "main", "index": 0 },
+          { "node": "TechCrunch", "type": "main", "index": 0 },
+          { "node": "The Verge", "type": "main", "index": 0 },
+          { "node": "Olhar Digital", "type": "main", "index": 0 },
+          { "node": "VentureBeat AI", "type": "main", "index": 0 },
+          { "node": "Ars Technica", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Exame Tech": {
+      "main": [
+        [{ "node": "Merge All Sources", "type": "main", "index": 0 }],
+        []
+      ]
+    },
+    "TechCrunch": {
+      "main": [
+        [{ "node": "Merge All Sources", "type": "main", "index": 0 }],
+        []
+      ]
+    },
+    "The Verge": {
+      "main": [
+        [{ "node": "Merge All Sources", "type": "main", "index": 0 }],
+        []
+      ]
+    },
+    "Olhar Digital": {
+      "main": [
+        [{ "node": "Merge All Sources", "type": "main", "index": 0 }],
+        []
+      ]
+    },
+    "VentureBeat AI": {
+      "main": [
+        [{ "node": "Merge All Sources", "type": "main", "index": 0 }],
+        []
+      ]
+    },
+    "Ars Technica": {
+      "main": [
+        [{ "node": "Merge All Sources", "type": "main", "index": 0 }],
+        []
+      ]
+    },
+    "Merge All Sources": {
+      "main": [
+        [{ "node": "Extract Links (Universal)", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

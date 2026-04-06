@@ -1,0 +1,445 @@
+{
+  "name": "Workflow 2 — Evergreen Generator",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            { "triggerAtHour": 9 },
+            { "triggerAtHour": 14 }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-1800, -200],
+      "id": "ev-trigger",
+      "name": "Schedule 2x dia"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "usado",
+              "lookupValue": ""
+            }
+          ]
+        },
+        "options": {
+          "returnAll": false,
+          "limit": 10
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [-1600, -200],
+      "id": "ev-get-keywords",
+      "name": "Get Keywords (nao usadas)",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "PLUGAR SUA CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [-1400, -200],
+      "id": "ev-loop",
+      "name": "Loop Keywords"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://google.serper.dev/search",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-KEY",
+              "value": "PLUGAR_SUA_SERPER_API_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ q: $json.keyword + ' 2026', gl: 'br', hl: 'pt-br', num: 5 }) }}",
+        "options": { "timeout": 15000 }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-1200, -200],
+      "id": "ev-serper",
+      "name": "Serper Google Search",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================\n// EXTRACT TOP 3 URLs FROM SERPER RESULTS\n// Pega os 3 melhores resultados organicos\n// ============================================\n\nconst keyword = $('Loop Keywords').item.json.keyword;\nconst tipo = $('Loop Keywords').item.json.tipo;\nconst pilar = $('Loop Keywords').item.json.pilar;\nconst cpc = $('Loop Keywords').item.json.cpc_estimado;\n\nconst organic = $json.organic || [];\n\n// Filtra resultados relevantes (ignora YouTube, Reddit, etc)\nconst validResults = organic.filter(r => {\n  const url = r.link || '';\n  return !url.includes('youtube.com')\n      && !url.includes('reddit.com')\n      && !url.includes('twitter.com')\n      && !url.includes('facebook.com')\n      && !url.includes('instagram.com')\n      && !url.includes('tiktok.com');\n}).slice(0, 3);\n\nconst urls = validResults.map(r => r.link);\nconst titles = validResults.map(r => r.title);\nconst snippets = validResults.map(r => r.snippet || '');\n\nconsole.log(`Keyword: ${keyword}`);\nconsole.log(`Top 3 URLs:`, urls);\n\nreturn [{\n  json: {\n    keyword,\n    tipo,\n    pilar,\n    cpc,\n    top_urls: urls,\n    top_titles: titles,\n    top_snippets: snippets,\n    serper_people_also_ask: ($json.peopleAlsoAsk || []).map(q => q.question).slice(0, 5)\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-1000, -200],
+      "id": "ev-extract-urls",
+      "name": "Extract Top 3 URLs"
+    },
+    {
+      "parameters": {
+        "url": "=https://r.jina.ai/{{ $json.top_urls[0] }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Accept", "value": "application/json" },
+            { "name": "X-Retain-Images", "value": "none" }
+          ]
+        },
+        "options": { "timeout": 30000 }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-800, -400],
+      "id": "ev-jina-1",
+      "name": "Jina Top 1",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "url": "=https://r.jina.ai/{{ $('Extract Top 3 URLs').item.json.top_urls[1] }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Accept", "value": "application/json" },
+            { "name": "X-Retain-Images", "value": "none" }
+          ]
+        },
+        "options": { "timeout": 30000 }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-800, -200],
+      "id": "ev-jina-2",
+      "name": "Jina Top 2",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "url": "=https://r.jina.ai/{{ $('Extract Top 3 URLs').item.json.top_urls[2] }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Accept", "value": "application/json" },
+            { "name": "X-Retain-Images", "value": "none" }
+          ]
+        },
+        "options": { "timeout": 30000 }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-800, 0],
+      "id": "ev-jina-3",
+      "name": "Jina Top 3",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================\n// MERGE RESEARCH — Junta keyword + pesquisa\n// Prepara o contexto completo pro AI Agent\n// ============================================\n\nconst keywordData = $('Extract Top 3 URLs').item.json;\n\n// Extrai conteudo dos 3 artigos (limita cada um a 3000 chars pra nao estourar contexto)\nconst articles = [];\n\ntry {\n  const jina1 = $('Jina Top 1').item.json;\n  if (jina1?.data?.content) {\n    articles.push({\n      title: jina1.data.title || 'Artigo 1',\n      content: jina1.data.content.substring(0, 3000),\n      url: jina1.data.url || keywordData.top_urls[0]\n    });\n  }\n} catch(e) { console.log('Jina 1 falhou'); }\n\ntry {\n  const jina2 = $('Jina Top 2').item.json;\n  if (jina2?.data?.content) {\n    articles.push({\n      title: jina2.data.title || 'Artigo 2',\n      content: jina2.data.content.substring(0, 3000),\n      url: jina2.data.url || keywordData.top_urls[1]\n    });\n  }\n} catch(e) { console.log('Jina 2 falhou'); }\n\ntry {\n  const jina3 = $('Jina Top 3').item.json;\n  if (jina3?.data?.content) {\n    articles.push({\n      title: jina3.data.title || 'Artigo 3',\n      content: jina3.data.content.substring(0, 3000),\n      url: jina3.data.url || keywordData.top_urls[2]\n    });\n  }\n} catch(e) { console.log('Jina 3 falhou'); }\n\nconsole.log(`Keyword: ${keywordData.keyword}`);\nconsole.log(`Artigos pesquisados: ${articles.length}`);\nconsole.log(`People Also Ask: ${keywordData.serper_people_also_ask?.length || 0}`);\n\nreturn [{\n  json: {\n    keyword: keywordData.keyword,\n    tipo: keywordData.tipo,\n    pilar: keywordData.pilar,\n    cpc: keywordData.cpc,\n    people_also_ask: keywordData.serper_people_also_ask || [],\n    research_articles: articles,\n    research_summary: articles.map((a, i) => \n      `--- ARTIGO ${i+1}: ${a.title} ---\\n${a.content}\\n`\n    ).join('\\n')\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-500, -200],
+      "id": "ev-merge-research",
+      "name": "Merge Research"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=KEYWORD ALVO: {{ $json.keyword }}\nTIPO DE ARTIGO: {{ $json.tipo }}\nPILAR: {{ $json.pilar }}\n\nPERGUNTAS QUE AS PESSOAS FAZEM (People Also Ask):\n{{ $json.people_also_ask.join('\\n') }}\n\nPESQUISA — TOP 3 ARTIGOS QUE RANQUEIAM HOJE:\n{{ $json.research_summary }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "Voce e o Redator Senior do portal Ajax Hub. Sua missao e criar o MELHOR artigo da internet brasileira para a keyword informada.\n\nVoce recebera:\n1. A keyword alvo\n2. O tipo de artigo (how-to, comparativo, lista, definicao)\n3. Perguntas que as pessoas fazem (People Also Ask)\n4. Resumo dos top 3 artigos que ranqueiam hoje no Google\n\nSUA MISSAO: Escrever um artigo que seja MELHOR que os 3 artigos pesquisados.\n\nREGRAS POR TIPO DE ARTIGO:\n\n--- TIPO: how-to ---\n- Titulo: \"Como [fazer X]: Guia Completo [ano]\"\n- Estrutura: Introducao → O que e → Passo a passo numerado → Dicas extras → FAQ → Conclusao\n- Minimo 2000 palavras\n- Inclua screenshots/imagens descritivas (descreva no alt o que seria a imagem)\n- Cada passo deve ter 2-3 paragrafos detalhados\n\n--- TIPO: comparativo ---\n- Titulo: \"[X] vs [Y]: Qual Escolher em [ano]? Comparativo Completo\"\n- Estrutura: Introducao → Tabela comparativa → Analise de X → Analise de Y → Pros e contras → Para quem e melhor cada um → Veredicto\n- Minimo 2000 palavras\n- OBRIGATORIO: tabela comparativa em Markdown GFM\n- Seja imparcial mas de uma recomendacao clara no final\n\n--- TIPO: lista ---\n- Titulo: \"[N] Melhores [X] para [Y] em [ano]\"\n- Estrutura: Introducao → Lista numerada com descricao de cada item → Tabela resumo → Como escolher → FAQ\n- Minimo 1500 palavras\n- Cada item da lista: nome, descricao, preco, pros, contras, para quem serve\n- OBRIGATORIO: tabela resumo no final\n\n--- TIPO: definicao ---\n- Titulo: \"O Que E [X]? Tudo Que Voce Precisa Saber em [ano]\"\n- Estrutura: Definicao direta (2-3 frases) → Como funciona → Para que serve → Exemplos praticos → Vantagens → FAQ\n- Comece com definicao DIRETA (featured snippet)\n- Minimo 1500 palavras\n\nREGRAS GERAIS (TODOS OS TIPOS):\n\n1. KEYWORD NO TITULO — A keyword alvo DEVE aparecer no titulo\n2. KEYWORD NO PRIMEIRO PARAGRAFO — Mencione a keyword nas primeiras 100 palavras\n3. PEOPLE ALSO ASK — Responda pelo menos 3 perguntas do PAA como subtitulos (## Pergunta?)\n4. INTERNAL LINKING — Inclua 2-3 links para servicos do Ajax Hub quando relevante:\n   - [criacao de sites](/servicos/criacao-de-sites)\n   - [e-commerce](/servicos/ecommerce)\n   - [automacao com IA](/servicos/automacao-ia)\n   - [agendar consultoria gratuita](/agendamento)\n5. CTA NO FINAL — Termine com um paragrafo conectando o tema ao Ajax Hub:\n   \"Precisa de ajuda com [tema]? A Ajax Hub oferece [servico]. [Agende uma consultoria gratuita](/agendamento).\"\n6. FAQ NO FINAL — Inclua secao ## Perguntas Frequentes com 3-5 perguntas e respostas curtas\n7. FORMATO — Markdown puro, subtitulos ##, listas, tabelas, negrito, italico\n8. ORIGINALIDADE — NAO copie frases dos artigos pesquisados. Use-os como REFERENCIA de topicos a cobrir\n9. DADOS — Inclua numeros, estatisticas, precos quando relevante\n10. ANO — Sempre mencione 2026 no titulo e contextualize como atual\n\nLIMITES DE CAMPOS:\n- p_meta_title: MAXIMO 60 caracteres. CONTE antes de retornar\n- p_meta_description: MAXIMO 150 caracteres. CONTE antes de retornar\n- p_slug: MAXIMO 60 caracteres, so lowercase, numeros e hifens\n- p_excerpt: MAXIMO 200 caracteres\n\nCATEGORIAS PERMITIDAS: tecnologia, ia, marketing, desenvolvimento, negocios\n\nTAGS PERMITIDAS:\nTech: react, nextjs, typescript, nodejs, python, api, cloud, devops, mobile, web3\nIA: inteligencia-artificial, machine-learning, chatgpt, automacao, big-data, analytics\nNegocios: ecommerce, seo, marketing-digital, redes-sociais, empreendedorismo, startups, produtividade, vendas\nDesign: ui-ux, design-system, figma, acessibilidade\nConteudo: tutorial, guia, case-study, dicas, novidades, tendencias\n\nLEMBRE-SE: Voce esta escrevendo para o portal Ajax Hub — uma empresa de tecnologia de Florianopolis que oferece criacao de sites, e-commerce e automacao com IA. O artigo deve posicionar o Ajax Hub como autoridade no tema."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [-200, -200],
+      "id": "ev-ai-agent",
+      "name": "AI Agent Evergreen"
+    },
+    {
+      "parameters": {
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [-100, 0],
+      "id": "ev-openai",
+      "name": "GPT-4o",
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "PLUGAR SUA CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"p_title\": \"\",\n  \"p_content\": \"\",\n  \"p_slug\": \"\",\n  \"p_excerpt\": \"\",\n  \"p_category\": \"\",\n  \"p_tags\": [\"\"],\n  \"p_meta_title\": \"\",\n  \"p_meta_description\": \"\",\n  \"p_featured_image\": \"\",\n  \"p_status\": \"draft\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [100, 0],
+      "id": "ev-parser",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolThink",
+      "typeVersion": 1.1,
+      "position": [0, 100],
+      "id": "ev-think",
+      "name": "Think"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================\n// SEO SCORE VALIDATOR\n// Verifica qualidade antes de publicar\n// ============================================\n\nconst output = $json.output;\nlet score = 0;\nconst issues = [];\n\n// Titulo (max 10 pts)\nif (output.p_title && output.p_title.length >= 30 && output.p_title.length <= 255) {\n  score += 10;\n} else {\n  issues.push('Titulo fora do range (30-255 chars)');\n}\n\n// Meta Title (max 10 pts)\nif (output.p_meta_title && output.p_meta_title.length <= 60 && output.p_meta_title.length >= 20) {\n  score += 10;\n} else {\n  issues.push(`Meta title: ${output.p_meta_title?.length || 0} chars (ideal: 20-60)`);\n}\n\n// Meta Description (max 10 pts)\nif (output.p_meta_description && output.p_meta_description.length <= 160 && output.p_meta_description.length >= 80) {\n  score += 10;\n} else {\n  issues.push(`Meta desc: ${output.p_meta_description?.length || 0} chars (ideal: 80-160)`);\n}\n\n// Conteudo tamanho (max 20 pts)\nconst wordCount = output.p_content ? output.p_content.split(/\\s+/).length : 0;\nif (wordCount >= 1500) score += 20;\nelse if (wordCount >= 1000) score += 15;\nelse if (wordCount >= 500) score += 10;\nelse issues.push(`Conteudo muito curto: ${wordCount} palavras`);\n\n// Tem subtitulos ## (max 10 pts)\nconst h2Count = (output.p_content?.match(/^## /gm) || []).length;\nif (h2Count >= 3) score += 10;\nelse if (h2Count >= 1) score += 5;\nelse issues.push('Sem subtitulos ##');\n\n// Tem lista ou tabela (max 10 pts)\nconst hasList = /^[-*] |^\\d+\\. /m.test(output.p_content || '');\nconst hasTable = /\\|.*\\|.*\\|/m.test(output.p_content || '');\nif (hasList || hasTable) score += 10;\nelse issues.push('Sem listas ou tabelas');\n\n// Tem imagem (max 10 pts)\nconst hasImage = output.p_featured_image && output.p_featured_image.length > 10;\nif (hasImage) score += 10;\nelse issues.push('Sem imagem destacada');\n\n// Slug valido (max 5 pts)\nif (output.p_slug && output.p_slug.length <= 60 && /^[a-z0-9-]+$/.test(output.p_slug)) {\n  score += 5;\n} else {\n  issues.push(`Slug invalido: ${output.p_slug}`);\n}\n\n// Tem CTA/internal link pro Ajax Hub (max 10 pts)\nconst hasInternalLink = /\\/servicos\\/|\\/agendamento/.test(output.p_content || '');\nif (hasInternalLink) score += 10;\nelse issues.push('Sem internal link para servicos Ajax Hub');\n\n// Tags validas (max 5 pts)\nif (output.p_tags && output.p_tags.length >= 2 && output.p_tags.length <= 5) {\n  score += 5;\n} else {\n  issues.push('Tags fora do range (2-5)');\n}\n\nconsole.log(`=== SEO SCORE: ${score}/100 ===`);\nconsole.log(`Word count: ${wordCount}`);\nconsole.log(`H2 count: ${h2Count}`);\nconsole.log(`Issues: ${issues.join(', ')}`);\n\nreturn [{\n  json: {\n    ...output,\n    seo_score: score,\n    seo_issues: issues,\n    word_count: wordCount,\n    keyword: $('Extract Top 3 URLs').item.json.keyword,\n    tipo: $('Extract Top 3 URLs').item.json.tipo,\n    pilar: $('Extract Top 3 URLs').item.json.pilar\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [200, -200],
+      "id": "ev-seo-score",
+      "name": "SEO Score Check"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "seo-check",
+              "leftValue": "={{ $json.seo_score }}",
+              "rightValue": 70,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [400, -200],
+      "id": "ev-if-quality",
+      "name": "Score >= 70?"
+    },
+    {
+      "parameters": {
+        "tableId": "news",
+        "fieldsUi": {
+          "fieldValues": [
+            { "fieldId": "title", "fieldValue": "={{ $json.p_title }}" },
+            { "fieldId": "content", "fieldValue": "={{ $json.p_content }}" },
+            { "fieldId": "slug", "fieldValue": "={{ $json.p_slug }}" },
+            { "fieldId": "excerpt", "fieldValue": "={{ $json.p_excerpt }}" },
+            { "fieldId": "category", "fieldValue": "={{ $json.p_category }}" },
+            { "fieldId": "tags", "fieldValue": "={{ $json.p_tags }}" },
+            { "fieldId": "meta_title", "fieldValue": "={{ $json.p_meta_title }}" },
+            { "fieldId": "meta_description", "fieldValue": "={{ $json.p_meta_description }}" },
+            { "fieldId": "featured_image", "fieldValue": "={{ $json.p_featured_image }}" },
+            { "fieldId": "author_name", "fieldValue": "Ajax Hub" },
+            { "fieldId": "status", "fieldValue": "draft" }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [600, -300],
+      "id": "ev-supabase",
+      "name": "Supabase (draft)",
+      "credentials": {
+        "supabaseApi": {
+          "id": "",
+          "name": "PLUGAR SUA CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "keyword": "={{ $json.keyword }}",
+            "usado": "={{ $now.format('dd-MM-yyyy') }}",
+            "seo_score": "={{ $json.seo_score }}",
+            "slug": "={{ $json.p_slug }}"
+          },
+          "matchingColumns": ["keyword"]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [800, -300],
+      "id": "ev-mark-used",
+      "name": "Marca Keyword Usada",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "PLUGAR SUA CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [600, -100],
+      "id": "ev-descarte",
+      "name": "Descartado (score baixo)"
+    }
+  ],
+  "connections": {
+    "Schedule 2x dia": {
+      "main": [
+        [{ "node": "Get Keywords (nao usadas)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Get Keywords (nao usadas)": {
+      "main": [
+        [{ "node": "Loop Keywords", "type": "main", "index": 0 }]
+      ]
+    },
+    "Loop Keywords": {
+      "main": [
+        [],
+        [{ "node": "Serper Google Search", "type": "main", "index": 0 }]
+      ]
+    },
+    "Serper Google Search": {
+      "main": [
+        [{ "node": "Extract Top 3 URLs", "type": "main", "index": 0 }],
+        [{ "node": "Loop Keywords", "type": "main", "index": 0 }]
+      ]
+    },
+    "Extract Top 3 URLs": {
+      "main": [
+        [
+          { "node": "Jina Top 1", "type": "main", "index": 0 },
+          { "node": "Jina Top 2", "type": "main", "index": 0 },
+          { "node": "Jina Top 3", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Jina Top 1": {
+      "main": [
+        [{ "node": "Merge Research", "type": "main", "index": 0 }],
+        [{ "node": "Merge Research", "type": "main", "index": 0 }]
+      ]
+    },
+    "Jina Top 2": {
+      "main": [
+        [{ "node": "Merge Research", "type": "main", "index": 0 }],
+        [{ "node": "Merge Research", "type": "main", "index": 0 }]
+      ]
+    },
+    "Jina Top 3": {
+      "main": [
+        [{ "node": "Merge Research", "type": "main", "index": 0 }],
+        [{ "node": "Merge Research", "type": "main", "index": 0 }]
+      ]
+    },
+    "Merge Research": {
+      "main": [
+        [{ "node": "AI Agent Evergreen", "type": "main", "index": 0 }]
+      ]
+    },
+    "GPT-4o": {
+      "ai_languageModel": [
+        [{ "node": "AI Agent Evergreen", "type": "ai_languageModel", "index": 0 }]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [{ "node": "AI Agent Evergreen", "type": "ai_outputParser", "index": 0 }]
+      ]
+    },
+    "Think": {
+      "ai_tool": [
+        [{ "node": "AI Agent Evergreen", "type": "ai_tool", "index": 0 }]
+      ]
+    },
+    "AI Agent Evergreen": {
+      "main": [
+        [{ "node": "SEO Score Check", "type": "main", "index": 0 }]
+      ]
+    },
+    "SEO Score Check": {
+      "main": [
+        [{ "node": "Score >= 70?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Score >= 70?": {
+      "main": [
+        [{ "node": "Supabase (draft)", "type": "main", "index": 0 }],
+        [{ "node": "Descartado (score baixo)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Supabase (draft)": {
+      "main": [
+        [{ "node": "Marca Keyword Usada", "type": "main", "index": 0 }]
+      ]
+    },
+    "Marca Keyword Usada": {
+      "main": [
+        [{ "node": "Loop Keywords", "type": "main", "index": 0 }]
+      ]
+    },
+    "Descartado (score baixo)": {
+      "main": [
+        [{ "node": "Loop Keywords", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

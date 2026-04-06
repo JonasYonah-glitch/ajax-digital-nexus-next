@@ -1,0 +1,4 @@
+'use client';
+import dynamic from 'next/dynamic';
+const View = dynamic(() => import('@/views/FAQ'), { ssr: false });
+export default function PageClient() { return <View />; }

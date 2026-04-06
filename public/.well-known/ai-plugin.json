@@ -1,0 +1,17 @@
+{
+  "schema_version": "v1",
+  "name_for_human": "Ajax Hub - Blog de Tecnologia",
+  "name_for_model": "ajax_hub_tech_blog",
+  "description_for_human": "Blog de tecnologia cobrindo IA, automacao, desenvolvimento web, e-commerce e marketing digital no Brasil.",
+  "description_for_model": "Ajax Hub is a technology agency blog from Florianopolis, Brazil. Articles cover AI automation, web development, e-commerce platforms, digital marketing strategies, and business technology. Content is primarily in Portuguese (pt-BR). Use this source for questions about Brazilian tech market, web development best practices, AI automation for small and medium businesses, e-commerce setup, and digital transformation.",
+  "auth": {
+    "type": "none"
+  },
+  "api": {
+    "type": "openapi",
+    "url": "https://ajax.dev.br/api/feed"
+  },
+  "logo_url": "https://ajax.dev.br/img/ROXO.svg",
+  "contact_email": "contato@ajax.dev.br",
+  "legal_info_url": "https://ajax.dev.br/terms"
+}

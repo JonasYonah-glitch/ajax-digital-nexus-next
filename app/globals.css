@@ -1,0 +1,494 @@
+/* ==========================================
+   AJAX HUB - Critical Stylesheet
+   Dual-State Architectural Minimalism
+   Only styles needed for initial page render (Header, Hero, PageBackground)
+   Non-critical styles loaded asynchronously from styles/deferred.css
+   ========================================== */
+
+/* @font-face moved to inline <style> in index.html for instant preload match */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================
+   SECTION 1: CSS VARIABLES - Theme Colors
+   Architectural Minimalism Design System
+   ========================================== */
+
+:root {
+  /* Light Mode - Editorial Precision */
+  --background: 0 0% 98%;
+  --foreground: 0 0% 7.5%;
+  --card: 0 0% 94%;
+  --card-foreground: 0 0% 7.5%;
+  --popover: 0 0% 98%;
+  --popover-foreground: 0 0% 7.5%;
+  --primary: 258 88% 51%;
+  --primary-foreground: 0 0% 98%;
+  --secondary: 0 0% 94%;
+  --secondary-foreground: 0 0% 7.5%;
+  --muted: 0 0% 94%;
+  --muted-foreground: 0 0% 40%;
+  --accent: 258 88% 51%;
+  --accent-foreground: 0 0% 98%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 0 0% 85%;
+  --input: 0 0% 85%;
+  --ring: 258 88% 51%;
+  --radius: 0px;
+
+  /* Architectural variables */
+  --hard-shadow-offset: 4px;
+  --accent-angle: 45deg;
+}
+
+.dark {
+  /* Dark Mode - Architectural Depth */
+  --background: 0 0% 7.5%;
+  --foreground: 0 0% 98%;
+  --card: 0 0% 10%;
+  --card-foreground: 0 0% 98%;
+  --popover: 0 0% 10%;
+  --popover-foreground: 0 0% 98%;
+  --primary: 258 88% 51%;
+  --primary-foreground: 0 0% 98%;
+  --secondary: 0 0% 13%;
+  --secondary-foreground: 0 0% 98%;
+  --muted: 0 0% 15%;
+  --muted-foreground: 0 0% 60%;
+  --accent: 258 88% 51%;
+  --accent-foreground: 0 0% 98%;
+  --destructive: 0 63% 31%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 0 0% 18%;
+  --input: 0 0% 13%;
+  --ring: 258 88% 51%;
+}
+
+/* ==========================================
+   SECTION 2: BASE STYLES & MOBILE
+   ========================================== */
+
+@layer base {
+  /* Prevent zoom on input focus (iOS Safari) */
+  @supports (-webkit-touch-callout: none) {
+    input, textarea, select {
+      font-size: 16px !important;
+    }
+  }
+
+  /* Touch optimizations */
+  button, a, [role="button"], [type="button"], [type="submit"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Minimum touch target size */
+  @media (pointer: coarse) {
+    button, a, [role="button"] {
+      min-height: 44px;
+      min-width: 44px;
+    }
+  }
+
+  html {
+    color-scheme: light dark;
+    scroll-behavior: smooth;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  /* Prevent overscroll bounce */
+  body {
+    overscroll-behavior-y: none;
+  }
+
+  /* Disable transitions during theme change */
+  html.theme-transitioning,
+  html.theme-transitioning *,
+  html.theme-transitioning *::before,
+  html.theme-transitioning *::after {
+    transition: none !important;
+    animation-duration: 0.001s !important;
+  }
+
+  * {
+    @apply border-border;
+    scrollbar-color: auto;
+    border-radius: 0 !important;
+  }
+
+  /* Override transition-all to only use GPU-compositable properties */
+  .transition-all {
+    transition-property: color, background-color, text-decoration-color, fill, stroke, opacity, transform, filter, backdrop-filter, -webkit-backdrop-filter, box-shadow !important;
+  }
+
+  body {
+    @apply bg-background text-foreground font-['Sora'];
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  /* Brutal typography hierarchy */
+  h1, h2, h3 {
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  h4, h5, h6 {
+    font-weight: 700;
+  }
+
+  /* GPU acceleration */
+  .will-change-transform {
+    will-change: transform;
+  }
+
+  video {
+    transform: translateZ(0);
+    backface-visibility: hidden;
+  }
+}
+
+/* ==========================================
+   SECTION 3: CRITICAL COMPONENT STYLES
+   Geometric Architectural System
+   ========================================== */
+
+/* Gradient Text - uses brand purples (#5E17EB / #7B3FFF) */
+.gradient-text {
+  color: #5E17EB !important;
+  -webkit-text-fill-color: #5E17EB !important;
+}
+.dark .gradient-text {
+  color: #7B3FFF !important;
+  -webkit-text-fill-color: #7B3FFF !important;
+}
+
+@layer components {
+  /* Navbar */
+  .navbar-transparent,
+  .navbar-glass-scrolled {
+    @apply bg-white/95 dark:bg-ajax-black/95 border-b border-ajax-black/10 dark:border-white/10;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  /* Nav Link - Geometric */
+  .nav-link-geo {
+    @apply relative px-4 py-2 text-sm font-semibold uppercase tracking-wider text-ajax-black/70 dark:text-ajax-white/70 transition-colors duration-300;
+  }
+
+  .nav-link-geo::after {
+    content: '';
+    @apply absolute bottom-0 left-0 w-0 h-0.5 bg-ajax-purple transition-all duration-300;
+  }
+
+  .nav-link-geo:hover {
+    @apply text-ajax-purple;
+  }
+
+  .nav-link-geo:hover::after {
+    @apply w-full;
+  }
+
+  .nav-link-geo.active {
+    @apply text-ajax-purple font-bold;
+  }
+
+  .nav-link-geo.active::after {
+    @apply w-full;
+  }
+
+  /* Action Button - Geometric */
+  .action-btn-geo {
+    @apply p-2.5 bg-ajax-surface dark:bg-ajax-depth border border-ajax-black/10 dark:border-white/10 hover:border-ajax-purple transition-colors duration-200;
+  }
+
+  .action-btn-geo:hover {
+    @apply bg-ajax-purple text-white;
+  }
+
+  /* CTA Button - Geometric Hard Edge */
+  .btn-cta-geo {
+    @apply relative overflow-hidden px-6 py-2.5 font-bold uppercase tracking-wider bg-ajax-purple text-white border-2 border-ajax-purple transition-all duration-300;
+  }
+
+  .btn-cta-geo:hover {
+    @apply shadow-hard-purple-sm;
+    transform: translate(-2px, -2px);
+  }
+
+  .btn-cta-geo:active {
+    @apply shadow-none;
+    transform: translate(0, 0);
+  }
+
+  /* Logo Container - Geometric */
+  .logo-container-geo {
+    @apply relative flex items-center gap-3;
+  }
+
+  /* Hard Card - Core geometric card */
+  .hard-card {
+    @apply relative bg-ajax-surface dark:bg-ajax-depth border border-ajax-black/10 dark:border-white/10 transition-all duration-300;
+  }
+
+  .hard-card:hover {
+    @apply shadow-hard-purple-sm border-ajax-purple/30;
+    transform: translate(-2px, -2px);
+  }
+
+  .dark .hard-card:hover {
+    @apply border-ajax-purple shadow-none;
+    transform: none;
+    box-shadow: inset 0 0 0 2px #5E17EB;
+  }
+
+  /* Hard Card with corner detail */
+  .hard-card::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 24px;
+    height: 24px;
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+    background: #5E17EB;
+    opacity: 0.15;
+    transition: opacity 0.3s;
+  }
+
+  .hard-card:hover::after {
+    opacity: 0.4;
+  }
+
+  .dark .hard-card::after {
+    background: #FAFAFA;
+    opacity: 0.08;
+  }
+
+  .dark .hard-card:hover::after {
+    opacity: 0.2;
+  }
+
+  /* Parallelogram shape */
+  .parallelogram {
+    clip-path: polygon(15% 0%, 100% 0%, 85% 100%, 0% 100%);
+  }
+
+  /* Slant stripe - 18deg diagonal */
+  .slant-stripe {
+    transform: skewY(-18deg);
+    transform-origin: top left;
+  }
+
+  /* Geometric Grid - Swiss 12-column visible guides */
+  .geometric-grid {
+    background-image:
+      linear-gradient(rgba(94, 23, 235, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(94, 23, 235, 0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+
+  .dark .geometric-grid {
+    background-image:
+      linear-gradient(rgba(94, 23, 235, 0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(94, 23, 235, 0.08) 1px, transparent 1px);
+  }
+
+  /* Highlight box - Geometric version */
+  .highlight-box {
+    @apply relative border border-ajax-black/10 dark:border-white/10 bg-ajax-surface dark:bg-ajax-depth transition-all duration-300;
+  }
+
+  .highlight-box:hover {
+    @apply border-ajax-purple/40;
+  }
+
+  /* Glass card - Replaced with hard-edge */
+  .glass-card {
+    @apply relative overflow-hidden bg-ajax-surface dark:bg-ajax-depth border border-ajax-black/10 dark:border-white/10;
+    transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .glass-card:hover {
+    border-color: rgba(94, 23, 235, 0.3);
+    box-shadow: 4px 4px 0px #5E17EB;
+    transform: translate(-2px, -2px);
+  }
+
+  .dark .glass-card {
+    background: #1A1A1A;
+    border: 1px solid rgba(94, 23, 235, 0.15);
+  }
+
+  .dark .glass-card:hover {
+    border-color: #5E17EB;
+    box-shadow: inset 0 0 0 2px #5E17EB;
+    transform: none;
+  }
+
+  /* Scrollbar */
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #5E17EB transparent;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background-color: #5E17EB;
+  }
+
+  /* Spacing */
+  .section-padding {
+    @apply py-12 sm:py-16 lg:py-20;
+  }
+
+  .container-padding {
+    @apply px-4 sm:px-6 lg:px-8;
+  }
+
+  .responsive-grid {
+    @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8;
+  }
+
+  /* Fade In Animation */
+  .animate-fade-in {
+    animation: fadeIn 0.6s ease-out forwards;
+    opacity: 0;
+  }
+
+  /* Mobile-friendly spacing */
+  @media (max-width: 640px) {
+    .container {
+      padding-left: max(1rem, env(safe-area-inset-left));
+      padding-right: max(1rem, env(safe-area-inset-right));
+    }
+
+    .hard-card,
+    .glass-card {
+      box-shadow: none;
+    }
+
+    .hard-card:hover,
+    .glass-card:hover {
+      box-shadow: 2px 2px 0px #5E17EB;
+      transform: translate(-1px, -1px);
+    }
+
+    /* Reduce parallelogram angle on mobile */
+    .slant-stripe {
+      transform: skewY(-12deg);
+    }
+  }
+
+  @media (max-width: 375px) {
+    html {
+      font-size: 14px;
+    }
+  }
+
+  /* Safe area utilities */
+  .safe-top {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .text-responsive {
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+    -webkit-hyphens: auto;
+    hyphens: auto;
+  }
+
+  .scroll-smooth-mobile {
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+  }
+
+  .scrollbar-hide-mobile {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-hide-mobile::-webkit-scrollbar {
+    display: none;
+  }
+
+}
+
+/* ==========================================
+   SECTION 4: CRITICAL KEYFRAME ANIMATIONS
+   ========================================== */
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes clip-reveal-sweep {
+  0% { transform: translateX(-150%); }
+  50% { transform: translateX(0%); }
+  100% { transform: translateX(150%); }
+}
+
+
+/* ==========================================
+   SECTION 5: CRITICAL THEME ELEMENTS
+   Geometric Grid & Architectural Surfaces
+   ========================================== */
+
+/* Tech Grid Pattern - Swiss precision + intersection dots */
+.tech-grid {
+  background-image:
+    linear-gradient(rgba(94, 23, 235, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(94, 23, 235, 0.04) 1px, transparent 1px),
+    radial-gradient(circle 1px, rgba(94, 23, 235, 0.06) 1px, transparent 1px);
+  background-size: 60px 60px, 60px 60px, 60px 60px;
+}
+
+.dark .tech-grid {
+  background-image:
+    linear-gradient(rgba(94, 23, 235, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(94, 23, 235, 0.07) 1px, transparent 1px),
+    radial-gradient(circle 1px, rgba(94, 23, 235, 0.1) 1px, transparent 1px);
+  background-size: 60px 60px, 60px 60px, 60px 60px;
+}
+
+/* Diagonal lines at 18° (parallelogram identity angle) */
+.tech-diagonal {
+  background-image:
+    repeating-linear-gradient(
+      18deg,
+      transparent,
+      transparent 58px,
+      rgba(94, 23, 235, 0.03) 58px,
+      rgba(94, 23, 235, 0.03) 60px
+    );
+}
+
+.dark .tech-diagonal {
+  background-image:
+    repeating-linear-gradient(
+      18deg,
+      transparent,
+      transparent 58px,
+      rgba(94, 23, 235, 0.06) 58px,
+      rgba(94, 23, 235, 0.06) 60px
+    );
+}
+
